@@ -1,0 +1,342 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>動画視聴実験</title>
+
+<style>
+body {
+    font-family: sans-serif;
+    text-align: center;
+    margin: 40px;
+    background-color: #edf2f6;
+    color: #333333;
+}
+
+.container {
+    max-width: 800px;
+    margin: auto;
+    background: #ffffff;
+    padding: 30px;
+    border-radius: 14px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+}
+
+h1 {
+    color: #35566f;
+    margin-bottom: 25px;
+}
+
+h2 {
+    color: #55758b;
+    margin-bottom: 20px;
+}
+
+p {
+    line-height: 1.8;
+    text-align: left;
+    color: #444444;
+}
+
+#consentScreen p,
+#instructionScreen p {
+    text-align: center;
+}
+
+#instructionScreen ul {
+    text-align: left;
+    line-height: 2;
+    padding-left: 30px;
+}
+
+button {
+    padding: 12px 25px;
+    font-size: 16px;
+    margin-top: 20px;
+    cursor: pointer;
+    background-color: #5d829b;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    transition: background-color 0.2s;
+}
+
+button:hover {
+    background-color: #466a82;
+}
+
+video {
+    width: 100%;
+    max-width: 500px;
+    max-height: 70vh;
+    height: auto;
+    margin-top: 5px;
+    object-fit: contain;
+}
+
+#videoLabel {
+    text-align: center;
+    color: #555555;
+}
+
+#completionMessage {
+    text-align: center;
+    color: #35566f;
+    font-weight: bold;
+    margin-top: 25px;
+}
+
+.hidden {
+    display: none;
+}
+
+#experimentScreen {
+    padding-top: 0;
+    margin-top: 0;
+}
+
+#experimentScreen h1 {
+    margin-top: 5px;
+    margin-bottom: 10px;
+}
+
+#experimentScreen p {
+    margin-top: 5px;
+    margin-bottom: 5px;
+}
+
+#experimentScreen button {
+    margin-top: 10px;
+    margin-bottom: 10px;
+}
+
+@media screen and (max-height: 700px) {
+    body {
+        margin: 10px;
+    }
+
+    .container {
+        padding: 15px;
+    }
+
+    #experimentScreen h1 {
+        margin-top: 0;
+        margin-bottom: 5px;
+    }
+
+    video {
+        max-height: 60vh;
+        margin-top: 0;
+    }
+
+    #experimentScreen button {
+        margin-top: 5px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<!-- 同意画面 -->
+<div id="consentScreen">
+    <h1>実験への参加について</h1>
+
+    <h2>実験の目的</h2>
+    <p>
+        本実験は、動画視聴に関する行動を調査することを目的としています。
+    </p>
+
+    <h2>参加の自由</h2>
+    <p>
+        実験への参加は自由です。参加に同意しない場合や、途中で参加を中止する場合でも不利益はありません。
+    </p>
+
+    <h2>個人情報の取り扱い</h2>
+    <p>
+        本実験で収集したデータは研究目的のみに使用し、個人が特定されないよう適切に取り扱います。
+    </p>
+
+    <button id="consentBtn">同意する</button>
+</div>
+
+
+<!-- 実験説明画面 -->
+<div id="instructionScreen" class="hidden">
+    <h1>実験内容</h1>
+
+    <ul>
+        <li>
+            実験開始後、最初の動画が表示されますので、
+            ご自身で再生ボタンを押して動画の再生を開始してください。
+        </li>
+
+        <li>
+            動画を視聴していて興味がなくなった場合は、
+            無理に最後まで視聴する必要はありません。
+        </li>
+
+        <li>
+            「次の動画へ進む」ボタンを押して次の動画に進んでください。
+        </li>
+    </ul>
+
+    <p>
+        ※ページを戻るとデータが正常に収集されない可能性がありますので、
+        実験中はページを戻らず、そのまま進めていただくようお願いいたします。
+    </p>
+
+    <button id="startExperimentBtn">実験を開始する</button>
+</div>
+
+
+<!-- 動画視聴画面 -->
+<div id="experimentScreen" class="hidden">
+    <h1>動画視聴実験</h1>
+
+    <p id="videoLabel"></p>
+
+    <video id="videoPlayer" controls>
+        お使いのブラウザは動画再生に対応していません。
+    </video>
+
+    <br>
+
+    <button id="nextBtn">次の動画へ進む</button>
+
+    <p id="completionMessage" class="hidden">
+        すべての動画の視聴が終了しました。ご協力ありがとうございました。
+    </p>
+</div>
+
+</div>
+
+
+<script>
+
+// 動画の順番（全15本）
+const videoList = [
+    "b2.mp4",
+    "c3.mp4",
+    "a1.mp4",
+    "c1.mp4",
+    "b3.mp4",
+    "a2.mp4",
+    "c2.mp4",
+    "b1.mp4",
+    "a3.mp4",
+    "a4.mp4",
+    "a5.mp4",
+    "a6.mp4",
+    "b4.mp4",
+    "b5.mp4",
+    "c4.mp4"
+];
+
+// GAS送信先
+const GAS_URL = "https://script.google.com/macros/s/AKfycbxxFwFmNF22Qt0PlhDVmDvHIcs-g3St0NJHNcQO50B76n0CtDIa-Le72wBvHQKkk5Ha/exec";
+
+let currentIndex = 0;
+
+
+// 各画面の取得
+const consentScreen = document.getElementById("consentScreen");
+const instructionScreen = document.getElementById("instructionScreen");
+const experimentScreen = document.getElementById("experimentScreen");
+const videoPlayer = document.getElementById("videoPlayer");
+
+
+// 同意ボタン
+document.getElementById("consentBtn").addEventListener("click", function() {
+    consentScreen.classList.add("hidden");
+    instructionScreen.classList.remove("hidden");
+});
+
+
+// 実験開始ボタン
+document.getElementById("startExperimentBtn").addEventListener("click", function() {
+    instructionScreen.classList.add("hidden");
+    experimentScreen.classList.remove("hidden");
+
+    // 最初の動画は自動再生しない
+    setVideo(0);
+});
+
+
+// 動画を設定する関数
+function setVideo(index, autoPlay = false) {
+
+    currentIndex = index;
+
+    document.getElementById("videoLabel").textContent =
+        "動画 " + (index + 1) + " / " + videoList.length;
+
+    videoPlayer.classList.remove("hidden");
+    document.getElementById("nextBtn").classList.remove("hidden");
+    document.getElementById("videoLabel").classList.remove("hidden");
+    document.getElementById("completionMessage").classList.add("hidden");
+
+    videoPlayer.src = videoList[index];
+    videoPlayer.load();
+
+    // 2本目以降は自動再生
+    if (autoPlay) {
+        videoPlayer.play().catch(function(error) {
+            console.log("自動再生できませんでした:", error);
+        });
+    }
+}
+
+
+// 次の動画へ進むボタン
+document.getElementById("nextBtn").addEventListener("click", function() {
+
+    // 現在の動画の再生時間を取得
+    const timeSec = videoPlayer.currentTime;
+
+    // データを送信
+    sendData(currentIndex + 1, timeSec);
+
+    // 次の動画がある場合
+    if (currentIndex < videoList.length - 1) {
+
+        // 次の動画を自動再生
+        setVideo(currentIndex + 1, true);
+
+    } else {
+
+        // 最後の動画の場合
+        videoPlayer.pause();
+        videoPlayer.classList.add("hidden");
+        document.getElementById("nextBtn").classList.add("hidden");
+        document.getElementById("videoLabel").classList.add("hidden");
+
+        document.getElementById("completionMessage").classList.remove("hidden");
+    }
+});
+
+
+// データ送信関数
+function sendData(videoNo, timeSec) {
+
+    fetch(GAS_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: {
+            "Content-Type": "text/plain"
+        },
+        body: JSON.stringify({
+            videoNo: videoNo,
+            timeSec: timeSec
+        })
+    });
+}
+
+</script>
+
+</body>
+</html>
