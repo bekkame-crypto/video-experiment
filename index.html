@@ -126,28 +126,34 @@ video {
 
 /* ダウンロード注意書き */
 #downloadNotice {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
     margin: 20px auto;
     max-width: 600px;
-    background-color: #f4f7f9;
     padding: 15px 20px;
+    background-color: #f4f7f9;
     border-radius: 10px;
+    box-sizing: border-box;
 }
 
-.downloadNoticeList {
-    text-align: left;
-    padding-left: 25px;
+/* 注意書き1つずつの設定 */
+#downloadNotice .noticeItem {
+    display: block;
+    width: 100%;
     margin: 0;
-    line-height: 2.2;
+    padding: 0;
+    text-align: left;
     font-size: 14px;
+    line-height: 1.8;
     color: #666666;
 }
 
-.downloadNoticeList li {
-    margin-bottom: 5px;
-}
-
-.downloadNoticeList li:last-child {
-    margin-bottom: 0;
+/* 注意書きの先頭に点を付ける */
+#downloadNotice .noticeItem::before {
+    content: "・";
+    margin-right: 5px;
 }
 
 /* ダウンロード進捗表示 */
@@ -215,11 +221,17 @@ video {
 
     <!-- ダウンロードに関する注意書き -->
     <div id="downloadNotice">
-        <ul class="downloadNoticeList">
-            <li>実験で使用する動画15本を事前にダウンロードします。</li>
-            <li>Wi-Fi環境での利用をおすすめします。</li>
-            <li>適切な音量で実験に取り組んでください。</li>
-        </ul>
+        <p class="noticeItem">
+            実験で使用する動画15本を事前にダウンロードします。
+        </p>
+
+        <p class="noticeItem">
+            Wi-Fi環境での利用をおすすめします。
+        </p>
+
+        <p class="noticeItem">
+            適切な音量で実験に取り組んでください。
+        </p>
     </div>
 
     <!-- ダウンロード進捗 -->
