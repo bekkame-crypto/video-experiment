@@ -1,5 +1,4 @@
 
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -125,6 +124,24 @@ video {
     margin-bottom: 10px;
 }
 
+#preloadStatus {
+    text-align: center;
+    font-weight: bold;
+    color: #55758b;
+    margin-top: 20px;
+}
+
+#preloadProgress {
+    width: 80%;
+    height: 20px;
+    margin: 10px auto;
+}
+
+#downloadNotice {
+    font-size: 14px;
+    color: #666666;
+}
+
 @media screen and (max-height: 700px) {
     body {
         margin: 10px;
@@ -174,7 +191,29 @@ video {
         本実験で収集したデータは研究目的のみに使用し、個人が特定されないよう適切に取り扱います。
     </p>
 
-    <button id="consentBtn">同意する</button>
+    <p id="downloadNotice">
+        ※実験で使用する動画15本を事前にダウンロードします。
+        動画の合計サイズは最大で約375MBになる可能性があります。
+        Wi-Fi環境での利用をおすすめします。
+    </p>
+
+    <p id="preloadStatus">
+        動画をダウンロードしています... 0 / 15
+    </p>
+
+    <progress id="preloadProgress" value="0" max="15"></progress>
+
+    <br>
+
+    <button id="retryDownloadBtn" class="hidden">
+        ダウンロードを再試行する
+    </button>
+
+    <br>
+
+    <button id="consentBtn" disabled>
+        動画の準備中...
+    </button>
 </div>
 
 <!-- 実験説明画面 -->
@@ -257,37 +296,148 @@ let hasStartedPlaying = false;
 let isMoving = false;
 let isVideoReady = false;
 
+// ダウンロードした動画のURLを保存
+const videoURLs = new Array(videoList.length).fill(null);
+
 // 各画面の取得
 const consentScreen = document.getElementById("consentScreen");
 const instructionScreen = document.getElementById("instructionScreen");
 const experimentScreen = document.getElementById("experimentScreen");
+
 const videoPlayer = document.getElementById("videoPlayer");
 const nextBtn = document.getElementById("nextBtn");
 const loadingMessage = document.getElementById("loadingMessage");
 
-// 次の動画を先読みするための動画要素
-const preloadVideo = document.createElement("video");
-preloadVideo.preload = "auto";
-preloadVideo.muted = true;
-preloadVideo.playsInline = true;
-preloadVideo.style.display = "none";
-document.body.appendChild(preloadVideo);
+const consentBtn = document.getElementById("consentBtn");
+const preloadStatus = document.getElementById("preloadStatus");
+const preloadProgress = document.getElementById("preloadProgress");
+const retryDownloadBtn = document.getElementById("retryDownloadBtn");
 
-// 最初の動画をサイト表示直後から読み込む
-videoPlayer.preload = "auto";
-videoPlayer.src = videoList[0];
-videoPlayer.load();
 
-// 次の動画を先読み
-function preloadNextVideo(index) {
+// ----------------------------------
+// 15本すべての動画をダウンロードする
+// ----------------------------------
 
-    if (index >= videoList.length) {
-        return;
+async function downloadAllVideos() {
+
+    consentBtn.disabled = true;
+    consentBtn.textContent = "動画の準備中...";
+    retryDownloadBtn.classList.add("hidden");
+
+    const completedCount = () =>
+        videoURLs.filter(url => url !== null).length;
+
+    preloadProgress.value = completedCount();
+
+    preloadStatus.textContent =
+        "動画をダウンロードしています... " +
+        completedCount() + " / " + videoList.length;
+
+    // まだダウンロードできていない動画だけを対象にする
+    const remainingIndexes = [];
+
+    for (let i = 0; i < videoList.length; i++) {
+        if (videoURLs[i] === null) {
+            remainingIndexes.push(i);
+        }
     }
 
-    preloadVideo.src = videoList[index];
-    preloadVideo.load();
+    let nextIndex = 0;
+    const failedIndexes = [];
+
+    // 同時に2本ずつダウンロードする
+    async function worker() {
+
+        while (nextIndex < remainingIndexes.length) {
+
+            const index = remainingIndexes[nextIndex];
+            nextIndex++;
+
+            try {
+
+                const response = await fetch(videoList[index]);
+
+                if (!response.ok) {
+                    throw new Error("HTTP error: " + response.status);
+                }
+
+                const blob = await response.blob();
+
+                if (blob.size === 0) {
+                    throw new Error("動画ファイルが空です");
+                }
+
+                // ダウンロードした動画をブラウザ内に保存
+                videoURLs[index] = URL.createObjectURL(blob);
+
+                preloadProgress.value = completedCount();
+
+                preloadStatus.textContent =
+                    "動画をダウンロードしています... " +
+                    completedCount() + " / " + videoList.length;
+
+            } catch (error) {
+
+                console.error(
+                    "動画のダウンロードに失敗しました:",
+                    videoList[index],
+                    error
+                );
+
+                failedIndexes.push(index);
+            }
+        }
+    }
+
+    // 2つのダウンロード処理を並行して実行
+    await Promise.all([
+        worker(),
+        worker()
+    ]);
+
+    // 全動画のダウンロードが成功した場合
+    if (failedIndexes.length === 0) {
+
+        preloadProgress.value = videoList.length;
+
+        preloadStatus.textContent =
+            "すべての動画の準備が完了しました！";
+
+        consentBtn.disabled = false;
+        consentBtn.textContent = "同意する";
+
+        retryDownloadBtn.classList.add("hidden");
+
+    } else {
+
+        preloadStatus.textContent =
+            "ダウンロードに失敗した動画があります。" +
+            "（残り " + failedIndexes.length + " 本）";
+
+        retryDownloadBtn.classList.remove("hidden");
+
+        consentBtn.disabled = true;
+    }
 }
+
+
+// ダウンロード再試行ボタン
+retryDownloadBtn.addEventListener("click", function() {
+
+    downloadAllVideos();
+});
+
+
+// ----------------------------------
+// サイトを開いたらすぐにダウンロード開始
+// ----------------------------------
+
+downloadAllVideos();
+
+
+// ----------------------------------
+// 動画再生に関する処理
+// ----------------------------------
 
 // ボタンを無効化
 function disableNextButton() {
@@ -298,6 +448,7 @@ function disableNextButton() {
 function enableNextButton() {
     nextBtn.disabled = false;
 }
+
 
 // 動画の読み込み完了
 videoPlayer.addEventListener("canplay", function() {
@@ -310,13 +461,15 @@ videoPlayer.addEventListener("canplay", function() {
     }
 });
 
+
 // 読み込み開始
 videoPlayer.addEventListener("loadstart", function() {
 
     isVideoReady = false;
 
-    loadingMessage.textContent = "動画を読み込んでいます...";
+    loadingMessage.textContent = "動画を準備しています...";
 });
+
 
 // 読み込み待ち
 videoPlayer.addEventListener("waiting", function() {
@@ -324,8 +477,10 @@ videoPlayer.addEventListener("waiting", function() {
     isVideoReady = false;
 
     loadingMessage.textContent = "動画を読み込んでいます...";
+
     disableNextButton();
 });
+
 
 // 実際に再生が始まったとき
 videoPlayer.addEventListener("playing", function() {
@@ -334,8 +489,10 @@ videoPlayer.addEventListener("playing", function() {
     isVideoReady = true;
 
     loadingMessage.textContent = "";
+
     enableNextButton();
 });
+
 
 // 動画が再生できなくなった場合
 videoPlayer.addEventListener("error", function() {
@@ -346,14 +503,26 @@ videoPlayer.addEventListener("error", function() {
     disableNextButton();
 });
 
+
+// ----------------------------------
 // 同意ボタン
-document.getElementById("consentBtn").addEventListener("click", function() {
+// ----------------------------------
+
+consentBtn.addEventListener("click", function() {
+
+    if (consentBtn.disabled) {
+        return;
+    }
 
     consentScreen.classList.add("hidden");
     instructionScreen.classList.remove("hidden");
 });
 
+
+// ----------------------------------
 // 実験開始ボタン
+// ----------------------------------
+
 document.getElementById("startExperimentBtn").addEventListener("click", function() {
 
     instructionScreen.classList.add("hidden");
@@ -362,10 +531,15 @@ document.getElementById("startExperimentBtn").addEventListener("click", function
     setVideo(0, false);
 });
 
+
+// ----------------------------------
 // 動画を設定する関数
+// ----------------------------------
+
 function setVideo(index, autoPlay = false) {
 
     currentIndex = index;
+
     hasStartedPlaying = false;
     isMoving = false;
     isVideoReady = false;
@@ -379,17 +553,15 @@ function setVideo(index, autoPlay = false) {
     nextBtn.classList.remove("hidden");
 
     document.getElementById("videoLabel").classList.remove("hidden");
+
     document.getElementById("completionMessage").classList.add("hidden");
 
     loadingMessage.classList.remove("hidden");
     loadingMessage.textContent = "動画を準備しています...";
 
-    // 動画を設定
-    videoPlayer.src = videoList[index];
+    // ダウンロード済みの動画を設定
+    videoPlayer.src = videoURLs[index];
     videoPlayer.load();
-
-    // 次の動画を先読み
-    preloadNextVideo(index + 1);
 
     // 2本目以降は自動再生を試みる
     if (autoPlay) {
@@ -404,7 +576,11 @@ function setVideo(index, autoPlay = false) {
     }
 }
 
+
+// ----------------------------------
 // 次の動画へ進むボタン
+// ----------------------------------
+
 nextBtn.addEventListener("click", function() {
 
     // 再生開始前・読み込み中・連打中は処理しない
@@ -413,6 +589,7 @@ nextBtn.addEventListener("click", function() {
     }
 
     isMoving = true;
+
     disableNextButton();
 
     // 現在の動画の再生時間を取得
@@ -434,14 +611,20 @@ nextBtn.addEventListener("click", function() {
 
         videoPlayer.classList.add("hidden");
         nextBtn.classList.add("hidden");
+
         document.getElementById("videoLabel").classList.add("hidden");
+
         loadingMessage.classList.add("hidden");
 
         document.getElementById("completionMessage").classList.remove("hidden");
     }
 });
 
+
+// ----------------------------------
 // データ送信関数
+// ----------------------------------
+
 function sendData(videoNo, timeSec) {
 
     fetch(GAS_URL, {
