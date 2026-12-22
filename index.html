@@ -124,6 +124,33 @@ video {
     margin-bottom: 10px;
 }
 
+/* ダウンロード注意書き */
+#downloadNotice {
+    margin: 20px auto;
+    max-width: 600px;
+    background-color: #f4f7f9;
+    padding: 15px 20px;
+    border-radius: 10px;
+}
+
+.downloadNoticeList {
+    text-align: left;
+    padding-left: 25px;
+    margin: 0;
+    line-height: 2.2;
+    font-size: 14px;
+    color: #666666;
+}
+
+.downloadNoticeList li {
+    margin-bottom: 5px;
+}
+
+.downloadNoticeList li:last-child {
+    margin-bottom: 0;
+}
+
+/* ダウンロード進捗表示 */
 #preloadStatus {
     text-align: center;
     font-weight: bold;
@@ -135,11 +162,6 @@ video {
     width: 80%;
     height: 20px;
     margin: 10px auto;
-}
-
-#downloadNotice {
-    font-size: 14px;
-    color: #666666;
 }
 
 @media screen and (max-height: 700px) {
@@ -191,12 +213,16 @@ video {
         本実験で収集したデータは研究目的のみに使用し、個人が特定されないよう適切に取り扱います。
     </p>
 
-    <p id="downloadNotice">
-        ※実験で使用する動画15本を事前にダウンロードします。
-        ※Wi-Fi環境での利用をおすすめします。
-        ※適切な音量で実験に取り組んで下さい。
-    </p>
+    <!-- ダウンロードに関する注意書き -->
+    <div id="downloadNotice">
+        <ul class="downloadNoticeList">
+            <li>実験で使用する動画15本を事前にダウンロードします。</li>
+            <li>Wi-Fi環境での利用をおすすめします。</li>
+            <li>適切な音量で実験に取り組んでください。</li>
+        </ul>
+    </div>
 
+    <!-- ダウンロード進捗 -->
     <p id="preloadStatus">
         動画をダウンロードしています... 0 / 15
     </p>
@@ -423,7 +449,6 @@ async function downloadAllVideos() {
 
 // ダウンロード再試行ボタン
 retryDownloadBtn.addEventListener("click", function() {
-
     downloadAllVideos();
 });
 
@@ -439,12 +464,10 @@ downloadAllVideos();
 // 動画再生に関する処理
 // ----------------------------------
 
-// ボタンを無効化
 function disableNextButton() {
     nextBtn.disabled = true;
 }
 
-// ボタンを有効化
 function enableNextButton() {
     nextBtn.disabled = false;
 }
