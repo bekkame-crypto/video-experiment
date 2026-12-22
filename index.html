@@ -307,7 +307,10 @@ video {
 
 <script>
 
+// ----------------------------------
 // 動画の順番（全15本）
+// ----------------------------------
+
 const videoList = [
     "a5.mp4",
     "c3.mp4",
@@ -326,13 +329,23 @@ const videoList = [
     "c4.mp4"
 ];
 
+// ----------------------------------
 // GAS送信先
-const GAS_URL = "https://script.google.com/macros/s/AKfycbxxFwFmNF22Qt0PlhDVmDvHIcs-g3St0NJHNcQO50B76n0CtDIa-Le72wBvHQKkk5Ha/exec";
+// ----------------------------------
+
+const GAS_URL = "https://script.google.com/macros/s/AKfycbz3tT5BycH4UjbKO-pZG_39ivF0QCXJ4QxDOthhFZUjSlNzmO4T7locyEr5JLgdjfdo/exec";
+
+// ----------------------------------
+// 変数
+// ----------------------------------
 
 let currentIndex = 0;
 let hasStartedPlaying = false;
 let isMoving = false;
 let isVideoReady = false;
+
+// 被験者番号
+let participantId = null;
 
 // ダウンロードした動画のURLを保存
 const videoURLs = new Array(videoList.length).fill(null);
@@ -459,7 +472,10 @@ async function downloadAllVideos() {
 }
 
 
+// ----------------------------------
 // ダウンロード再試行ボタン
+// ----------------------------------
+
 retryDownloadBtn.addEventListener("click", function() {
     downloadAllVideos();
 });
@@ -558,13 +574,99 @@ consentBtn.addEventListener("click", function() {
 // 実験開始ボタン
 // ----------------------------------
 
-document.getElementById("startExperimentBtn").addEventListener("click", function() {
+document.getElementById("startExperimentBtn")
+.addEventListener("click", async function() {
 
-    instructionScreen.classList.add("hidden");
-    experimentScreen.classList.remove("hidden");
+    const startBtn = this;
 
-    setVideo(0, false);
+    startBtn.disabled = true;
+    startBtn.textContent = "準備しています...";
+
+    try {
+
+        // 被験者番号を取得
+        await getParticipantId();
+
+        instructionScreen.classList.add("hidden");
+        experimentScreen.classList.remove("hidden");
+
+        setVideo(0, false);
+
+    } catch (error) {
+
+        console.error(error);
+
+        alert(
+            "被験者番号を取得できませんでした。ページを再読み込みしてください。"
+        );
+
+        startBtn.disabled = false;
+        startBtn.textContent = "実験を開始する";
+    }
 });
+
+
+// ----------------------------------
+// GASから被験者番号を取得
+// ----------------------------------
+
+function getParticipantId() {
+
+    return new Promise((resolve, reject) => {
+
+        // 同じタブで再読み込みした場合は以前の番号を使う
+        const savedId = sessionStorage.getItem("participantId");
+
+        if (savedId) {
+            participantId = savedId;
+            resolve(savedId);
+            return;
+        }
+
+        const callbackName =
+            "receiveParticipantId_" + Date.now();
+
+        const script = document.createElement("script");
+
+        window[callbackName] = function(data) {
+
+            if (!data || !data.participantId) {
+                reject(new Error("被験者番号を取得できませんでした"));
+                delete window[callbackName];
+                script.remove();
+                return;
+            }
+
+            participantId = data.participantId;
+
+            sessionStorage.setItem(
+                "participantId",
+                participantId
+            );
+
+            resolve(participantId);
+
+            delete window[callbackName];
+            script.remove();
+        };
+
+        script.src = GAS_URL +
+            "?callback=" + callbackName;
+
+        script.onerror = function() {
+
+            delete window[callbackName];
+
+            reject(
+                new Error("GASとの通信に失敗しました")
+            );
+
+            script.remove();
+        };
+
+        document.body.appendChild(script);
+    });
+}
 
 
 // ----------------------------------
@@ -616,7 +718,7 @@ function setVideo(index, autoPlay = false) {
 // 次の動画へ進むボタン
 // ----------------------------------
 
-nextBtn.addEventListener("click", function() {
+nextBtn.addEventListener("click", async function() {
 
     // 再生開始前・読み込み中・連打中は処理しない
     if (!hasStartedPlaying || !isVideoReady || isMoving) {
@@ -652,6 +754,10 @@ nextBtn.addEventListener("click", function() {
         loadingMessage.classList.add("hidden");
 
         document.getElementById("completionMessage").classList.remove("hidden");
+
+        // 実験完了後、次の参加者用に番号をリセット
+        sessionStorage.removeItem("participantId");
+        participantId = null;
     }
 });
 
@@ -669,9 +775,13 @@ function sendData(videoNo, timeSec) {
             "Content-Type": "text/plain"
         },
         body: JSON.stringify({
+            participantId: participantId,
             videoNo: videoNo,
             timeSec: timeSec
         })
+    })
+    .catch(function(error) {
+        console.error("データ送信エラー:", error);
     });
 }
 
