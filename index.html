@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -41,7 +40,8 @@ p {
 }
 
 #consentScreen p,
-#instructionScreen p {
+#instructionScreen p,
+#preparationScreen p {
     text-align: center;
 }
 
@@ -124,7 +124,7 @@ video {
     margin-bottom: 10px;
 }
 
-/* ダウンロード注意書き */
+/* ダウンロード案内 */
 #downloadNotice {
     display: flex;
     flex-direction: column;
@@ -138,7 +138,6 @@ video {
     box-sizing: border-box;
 }
 
-/* 注意書き1つずつの設定 */
 #downloadNotice .noticeItem {
     display: block;
     width: 100%;
@@ -150,7 +149,6 @@ video {
     color: #666666;
 }
 
-/* 注意書きの先頭に点を付ける */
 #downloadNotice .noticeItem::before {
     content: "・";
     margin-right: 5px;
@@ -200,29 +198,23 @@ video {
 
 <div class="container">
 
-<!-- 同意画面 -->
-<div id="consentScreen">
-    <h1>実験への参加について</h1>
+<!-- 動画準備画面 -->
+<div id="preparationScreen">
 
-    <h2>実験の目的</h2>
+    <h1>動画の準備</h1>
+
     <p>
-        本実験は、動画視聴に関する行動を調査することを目的としています。
+        実験で使用する動画5本を準備しています。
     </p>
 
-    <h2>参加の自由</h2>
     <p>
-        実験への参加は自由です。参加に同意しない場合や、途中で参加を中止する場合でも不利益はありません。
+        ダウンロードが完了するまで、そのままお待ちください。
     </p>
 
-    <h2>個人情報の取り扱い</h2>
-    <p>
-        本実験で収集したデータは研究目的のみに使用し、個人が特定されないよう適切に取り扱います。
-    </p>
-
-    <!-- ダウンロードに関する注意書き -->
     <div id="downloadNotice">
+
         <p class="noticeItem">
-            実験で使用する動画15本を事前にダウンロードします。
+            今回の実験で使用する動画5本をダウンロードします。
         </p>
 
         <p class="noticeItem">
@@ -230,35 +222,69 @@ video {
         </p>
 
         <p class="noticeItem">
-            適切な音量で実験に取り組んでください。
+            この段階では動画の視聴やデータの送信は行われません。
         </p>
+
     </div>
 
-    <!-- ダウンロード進捗 -->
-    <p id="preloadStatus">
-        動画をダウンロードしています... 0 / 15
-    </p>
+    <p id="preloadStatus">動画を準備しています...</p>
 
-    <progress id="preloadProgress" value="0" max="15"></progress>
-
-    <br>
+    <progress id="preloadProgress" value="0" max="5"></progress>
 
     <button id="retryDownloadBtn" class="hidden">
         ダウンロードを再試行する
     </button>
 
-    <br>
-
-    <button id="consentBtn" disabled>
-        動画の準備中...
-    </button>
 </div>
+
+
+<!-- 同意画面 -->
+<div id="consentScreen" class="hidden">
+
+    <h1>実験への参加について</h1>
+
+    <h2>実験の目的</h2>
+
+    <p>
+        本実験は、動画視聴に関する行動を調査することを目的としています。
+    </p>
+
+    <h2>参加の自由</h2>
+
+    <p>
+        実験への参加は自由です。参加に同意しない場合や、途中で参加を中止する場合でも不利益はありません。
+    </p>
+
+    <h2>個人情報の取り扱い</h2>
+
+    <p>
+        本実験で収集したデータは研究目的のみに使用し、個人が特定されないよう適切に取り扱います。
+    </p>
+
+    <div id="downloadNotice">
+
+        <p class="noticeItem">
+            実験に使用する動画5本の準備が完了しました。
+        </p>
+
+        <p class="noticeItem">
+            適切な音量で実験に取り組んでください。
+        </p>
+
+    </div>
+
+    <button id="consentBtn">実験に同意する</button>
+
+</div>
+
 
 <!-- 実験説明画面 -->
 <div id="instructionScreen" class="hidden">
+
     <h1>実験内容</h1>
 
     <ul>
+
         <li>
             実験開始後、最初の動画が表示されますので、
             ご自身で再生ボタンを押して動画の再生を開始してください。
@@ -272,6 +298,7 @@ video {
         <li>
             「次の動画へ進む」ボタンを押して次の動画に進んでください。
         </li>
+
     </ul>
 
     <p>
@@ -280,10 +307,13 @@ video {
     </p>
 
     <button id="startExperimentBtn">実験を開始する</button>
+
 </div>
+
 
 <!-- 動画視聴画面 -->
 <div id="experimentScreen" class="hidden">
+
     <h1>動画視聴実験</h1>
 
     <p id="videoLabel"></p>
@@ -301,39 +331,74 @@ video {
     <p id="completionMessage" class="hidden">
         すべての動画の視聴が終了しました。ご協力ありがとうございました。
     </p>
+
 </div>
 
 </div>
+
 
 <script>
 
 // ----------------------------------
-// 動画の順番（全15本）
+// 15パターンの動画構成
 // ----------------------------------
 
-const videoList = [
-    "a5.mp4",
-    "c3.mp4",
-    "b5.mp4",
-    "c1.mp4",
-    "b3.mp4",
-    "a2.mp4",
-    "c2.mp4",
-    "b1.mp4",
-    "a3.mp4",
-    "a4.mp4",
-    "b2.mp4",
-    "c5.mp4",
-    "b4.mp4",
-    "a1.mp4",
-    "c4.mp4"
+const patterns = [
+
+    // パターン1
+    ["b2", "a1", "c3", "c1", "b4"],
+
+    // パターン2
+    ["a5", "c2", "b3", "a3", "c5"],
+
+    // パターン3
+    ["c4", "b1", "a4", "b5", "a2"],
+
+    // パターン4
+    ["c3", "a1", "b2", "b4", "c1"],
+
+    // パターン5
+    ["c2", "c5", "b3", "a3", "a5"],
+
+    // パターン6
+    ["a2", "a4", "b1", "b5", "c4"],
+
+    // パターン7
+    ["c3", "b4", "b2", "a1", "c1"],
+
+    // パターン8
+    ["a5", "b3", "c5", "c2", "a3"],
+
+    // パターン9
+    ["b1", "c4", "b5", "a4", "a2"],
+
+    // パターン10
+    ["a1", "c3", "c1", "b4", "b2"],
+
+    // パターン11
+    ["a5", "b3", "c5", "a3", "c2"],
+
+    // パターン12
+    ["b1", "a4", "c4", "b5", "a2"],
+
+    // パターン13
+    ["a1", "b4", "c3", "b2", "c1"],
+
+    // パターン14
+    ["c2", "a3", "c5", "b3", "a5"],
+
+    // パターン15
+    ["b5", "b1", "c4", "a4", "a2"]
+
 ];
+
 
 // ----------------------------------
 // GAS送信先
 // ----------------------------------
 
 const GAS_URL = "https://script.google.com/macros/s/AKfycbz3tT5BycH4UjbKO-pZG_39ivF0QCXJ4QxDOthhFZUjSlNzmO4T7locyEr5JLgdjfdo/exec";
+
 
 // ----------------------------------
 // 変数
@@ -344,13 +409,18 @@ let hasStartedPlaying = false;
 let isMoving = false;
 let isVideoReady = false;
 
-// 被験者番号
 let participantId = null;
+let patternNo = null;
 
-// ダウンロードした動画のURLを保存
-const videoURLs = new Array(videoList.length).fill(null);
+let selectedVideoList = [];
+let selectedVideoURLs = new Array(5).fill(null);
 
+
+// ----------------------------------
 // 各画面の取得
+// ----------------------------------
+
+const preparationScreen = document.getElementById("preparationScreen");
 const consentScreen = document.getElementById("consentScreen");
 const instructionScreen = document.getElementById("instructionScreen");
 const experimentScreen = document.getElementById("experimentScreen");
@@ -363,40 +433,46 @@ const consentBtn = document.getElementById("consentBtn");
 const preloadStatus = document.getElementById("preloadStatus");
 const preloadProgress = document.getElementById("preloadProgress");
 const retryDownloadBtn = document.getElementById("retryDownloadBtn");
+const startExperimentBtn = document.getElementById("startExperimentBtn");
 
 
 // ----------------------------------
-// 15本すべての動画をダウンロードする
+// 割り当てられた動画5本をダウンロード
 // ----------------------------------
 
-async function downloadAllVideos() {
+async function downloadSelectedVideos() {
 
-    consentBtn.disabled = true;
-    consentBtn.textContent = "動画の準備中...";
     retryDownloadBtn.classList.add("hidden");
 
-    const completedCount = () =>
-        videoURLs.filter(url => url !== null).length;
+    preloadStatus.classList.remove("hidden");
+    preloadProgress.classList.remove("hidden");
 
+    const completedCount = () => {
+        return selectedVideoURLs.filter(url => url !== null).length;
+    };
+
+    preloadProgress.max = selectedVideoList.length;
     preloadProgress.value = completedCount();
 
     preloadStatus.textContent =
         "動画をダウンロードしています... " +
-        completedCount() + " / " + videoList.length;
+        completedCount() + " / " + selectedVideoList.length;
 
-    // まだダウンロードできていない動画だけを対象にする
+    // 未ダウンロードの動画だけを対象にする
     const remainingIndexes = [];
 
-    for (let i = 0; i < videoList.length; i++) {
-        if (videoURLs[i] === null) {
+    for (let i = 0; i < selectedVideoList.length; i++) {
+
+        if (selectedVideoURLs[i] === null) {
             remainingIndexes.push(i);
         }
+
     }
 
     let nextIndex = 0;
     const failedIndexes = [];
 
-    // 同時に2本ずつダウンロードする
+    // 同時に2本ずつダウンロード
     async function worker() {
 
         while (nextIndex < remainingIndexes.length) {
@@ -406,7 +482,9 @@ async function downloadAllVideos() {
 
             try {
 
-                const response = await fetch(videoList[index]);
+                const fileName = selectedVideoList[index] + ".mp4";
+
+                const response = await fetch(fileName);
 
                 if (!response.ok) {
                     throw new Error("HTTP error: " + response.status);
@@ -419,56 +497,121 @@ async function downloadAllVideos() {
                 }
 
                 // ダウンロードした動画をブラウザ内に保存
-                videoURLs[index] = URL.createObjectURL(blob);
+                selectedVideoURLs[index] = URL.createObjectURL(blob);
 
                 preloadProgress.value = completedCount();
 
                 preloadStatus.textContent =
                     "動画をダウンロードしています... " +
-                    completedCount() + " / " + videoList.length;
+                    completedCount() + " / " + selectedVideoList.length;
 
             } catch (error) {
 
                 console.error(
                     "動画のダウンロードに失敗しました:",
-                    videoList[index],
+                    selectedVideoList[index] + ".mp4",
                     error
                 );
 
                 failedIndexes.push(index);
             }
+
         }
+
     }
 
-    // 2つのダウンロード処理を並行して実行
     await Promise.all([
         worker(),
         worker()
     ]);
 
-    // 全動画のダウンロードが成功した場合
+    // 5本すべて成功した場合
     if (failedIndexes.length === 0) {
 
-        preloadProgress.value = videoList.length;
+        preloadProgress.value = selectedVideoList.length;
 
         preloadStatus.textContent =
-            "すべての動画の準備が完了しました！";
-
-        consentBtn.disabled = false;
-        consentBtn.textContent = "同意する";
+            "5本すべての動画の準備が完了しました。";
 
         retryDownloadBtn.classList.add("hidden");
+
+        return true;
 
     } else {
 
         preloadStatus.textContent =
             "ダウンロードに失敗した動画があります。" +
-            "（残り " + failedIndexes.length + " 本）";
+            "（残り " + failedIndexes.length + " 本）" +
+            "「ダウンロードを再試行する」を押してください。";
 
         retryDownloadBtn.classList.remove("hidden");
 
-        consentBtn.disabled = true;
+        return false;
     }
+
+}
+
+
+// ----------------------------------
+// 動画の準備を開始
+// ----------------------------------
+
+async function prepareExperiment() {
+
+    retryDownloadBtn.classList.add("hidden");
+    retryDownloadBtn.disabled = true;
+
+    preloadStatus.textContent =
+        "被験者番号とパターン番号を取得しています...";
+
+    try {
+
+        // GASから被験者番号とパターン番号を取得
+        await getParticipantId();
+
+        if (!patternNo || patternNo < 1 || patternNo > 15) {
+            throw new Error("パターン番号が不正です");
+        }
+
+        // パターン番号に対応する5本を選択
+        selectedVideoList = patterns[patternNo - 1];
+
+        if (!selectedVideoList || selectedVideoList.length !== 5) {
+            throw new Error("動画パターンの設定が不正です");
+        }
+
+        selectedVideoURLs = new Array(5).fill(null);
+
+        console.log("被験者番号:", participantId);
+        console.log("パターン番号:", patternNo);
+        console.log("視聴動画:", selectedVideoList);
+
+        // 5本のダウンロード
+        const success = await downloadSelectedVideos();
+
+        if (success) {
+
+            // ダウンロード完了後に同意画面を表示
+            preparationScreen.classList.add("hidden");
+            consentScreen.classList.remove("hidden");
+
+        }
+
+    } catch (error) {
+
+        console.error("動画の準備に失敗しました:", error);
+
+        preloadStatus.textContent =
+            "動画の準備に失敗しました。通信環境を確認して、再試行してください。";
+
+        retryDownloadBtn.classList.remove("hidden");
+
+    } finally {
+
+        retryDownloadBtn.disabled = false;
+
+    }
+
 }
 
 
@@ -476,16 +619,184 @@ async function downloadAllVideos() {
 // ダウンロード再試行ボタン
 // ----------------------------------
 
-retryDownloadBtn.addEventListener("click", function() {
-    downloadAllVideos();
+retryDownloadBtn.addEventListener("click", async function() {
+
+    retryDownloadBtn.disabled = true;
+    retryDownloadBtn.textContent = "再試行中...";
+
+    try {
+
+        // 動画パターンがまだ取得できていない場合
+        if (selectedVideoList.length !== 5) {
+
+            await prepareExperiment();
+
+        } else {
+
+            // 失敗した動画だけ再ダウンロード
+            const success = await downloadSelectedVideos();
+
+            if (success) {
+
+                preparationScreen.classList.add("hidden");
+                consentScreen.classList.remove("hidden");
+
+            }
+
+        }
+
+    } finally {
+
+        retryDownloadBtn.disabled = false;
+        retryDownloadBtn.textContent = "ダウンロードを再試行する";
+
+    }
+
 });
 
 
 // ----------------------------------
-// サイトを開いたらすぐにダウンロード開始
+// 同意ボタン
 // ----------------------------------
 
-downloadAllVideos();
+consentBtn.addEventListener("click", function() {
+
+    consentScreen.classList.add("hidden");
+    instructionScreen.classList.remove("hidden");
+
+});
+
+
+// ----------------------------------
+// 実験開始ボタン
+// ----------------------------------
+
+startExperimentBtn.addEventListener("click", function() {
+
+    startViewingVideos();
+
+});
+
+
+// ----------------------------------
+// 動画視聴を開始
+// ----------------------------------
+
+function startViewingVideos() {
+
+    instructionScreen.classList.add("hidden");
+    experimentScreen.classList.remove("hidden");
+
+    setVideo(0, false);
+
+}
+
+
+// ----------------------------------
+// GASから被験者番号とパターン番号を取得
+// ----------------------------------
+
+function getParticipantId() {
+
+    return new Promise((resolve, reject) => {
+
+        // 同じタブで再読み込みした場合は以前の番号を使う
+        const savedId = sessionStorage.getItem("participantId");
+
+        const savedPattern = Number(
+            sessionStorage.getItem("patternNo")
+        );
+
+        if (
+            savedId &&
+            savedPattern >= 1 &&
+            savedPattern <= 15
+        ) {
+
+            participantId = savedId;
+            patternNo = savedPattern;
+
+            resolve(savedId);
+            return;
+
+        }
+
+        sessionStorage.removeItem("participantId");
+        sessionStorage.removeItem("patternNo");
+
+        const callbackName =
+            "receiveParticipantId_" + Date.now();
+
+        const script = document.createElement("script");
+
+        window[callbackName] = function(data) {
+
+            if (
+                !data ||
+                !data.participantId ||
+                !data.patternNo
+            ) {
+
+                delete window[callbackName];
+                script.remove();
+
+                reject(
+                    new Error("被験者番号・パターン番号を取得できませんでした")
+                );
+
+                return;
+            }
+
+            participantId = data.participantId;
+            patternNo = Number(data.patternNo);
+
+            if (patternNo < 1 || patternNo > 15) {
+
+                delete window[callbackName];
+                script.remove();
+
+                reject(new Error("パターン番号が不正です"));
+
+                return;
+            }
+
+            sessionStorage.setItem(
+                "participantId",
+                participantId
+            );
+
+            sessionStorage.setItem(
+                "patternNo",
+                String(patternNo)
+            );
+
+            resolve(participantId);
+
+            delete window[callbackName];
+            script.remove();
+
+        };
+
+        script.src = GAS_URL +
+            "?callback=" + callbackName;
+
+        script.onerror = function() {
+
+            delete window[callbackName];
+
+            reject(
+                new Error("GASとの通信に失敗しました")
+            );
+
+            script.remove();
+
+        };
+
+        document.body.appendChild(script);
+
+    });
+
+}
 
 
 // ----------------------------------
@@ -507,9 +818,12 @@ videoPlayer.addEventListener("canplay", function() {
     isVideoReady = true;
 
     if (!hasStartedPlaying) {
+
         loadingMessage.textContent =
             "再生ボタンを押して動画を開始してください。";
+
     }
+
 });
 
 
@@ -519,6 +833,7 @@ videoPlayer.addEventListener("loadstart", function() {
     isVideoReady = false;
 
     loadingMessage.textContent = "動画を準備しています...";
+
 });
 
 
@@ -530,6 +845,7 @@ videoPlayer.addEventListener("waiting", function() {
     loadingMessage.textContent = "動画を読み込んでいます...";
 
     disableNextButton();
+
 });
 
 
@@ -542,6 +858,7 @@ videoPlayer.addEventListener("playing", function() {
     loadingMessage.textContent = "";
 
     enableNextButton();
+
 });
 
 
@@ -552,121 +869,8 @@ videoPlayer.addEventListener("error", function() {
         "動画を読み込めません。通信環境を確認してください。";
 
     disableNextButton();
+
 });
-
-
-// ----------------------------------
-// 同意ボタン
-// ----------------------------------
-
-consentBtn.addEventListener("click", function() {
-
-    if (consentBtn.disabled) {
-        return;
-    }
-
-    consentScreen.classList.add("hidden");
-    instructionScreen.classList.remove("hidden");
-});
-
-
-// ----------------------------------
-// 実験開始ボタン
-// ----------------------------------
-
-document.getElementById("startExperimentBtn")
-.addEventListener("click", async function() {
-
-    const startBtn = this;
-
-    startBtn.disabled = true;
-    startBtn.textContent = "準備しています...";
-
-    try {
-
-        // 被験者番号を取得
-        await getParticipantId();
-
-        instructionScreen.classList.add("hidden");
-        experimentScreen.classList.remove("hidden");
-
-        setVideo(0, false);
-
-    } catch (error) {
-
-        console.error(error);
-
-        alert(
-            "被験者番号を取得できませんでした。ページを再読み込みしてください。"
-        );
-
-        startBtn.disabled = false;
-        startBtn.textContent = "実験を開始する";
-    }
-});
-
-
-// ----------------------------------
-// GASから被験者番号を取得
-// ----------------------------------
-
-function getParticipantId() {
-
-    return new Promise((resolve, reject) => {
-
-        // 同じタブで再読み込みした場合は以前の番号を使う
-        const savedId = sessionStorage.getItem("participantId");
-
-        if (savedId) {
-            participantId = savedId;
-            resolve(savedId);
-            return;
-        }
-
-        const callbackName =
-            "receiveParticipantId_" + Date.now();
-
-        const script = document.createElement("script");
-
-        window[callbackName] = function(data) {
-
-            if (!data || !data.participantId) {
-                reject(new Error("被験者番号を取得できませんでした"));
-                delete window[callbackName];
-                script.remove();
-                return;
-            }
-
-            participantId = data.participantId;
-
-            sessionStorage.setItem(
-                "participantId",
-                participantId
-            );
-
-            resolve(participantId);
-
-            delete window[callbackName];
-            script.remove();
-        };
-
-        script.src = GAS_URL +
-            "?callback=" + callbackName;
-
-        script.onerror = function() {
-
-            delete window[callbackName];
-
-            reject(
-                new Error("GASとの通信に失敗しました")
-            );
-
-            script.remove();
-        };
-
-        document.body.appendChild(script);
-    });
-}
 
 
 // ----------------------------------
@@ -684,20 +888,28 @@ function setVideo(index, autoPlay = false) {
     disableNextButton();
 
     document.getElementById("videoLabel").textContent =
-        "動画 " + (index + 1) + " / " + videoList.length;
+        "動画 " + (index + 1) + " / " + selectedVideoList.length;
 
     videoPlayer.classList.remove("hidden");
     nextBtn.classList.remove("hidden");
 
     document.getElementById("videoLabel").classList.remove("hidden");
-
     document.getElementById("completionMessage").classList.add("hidden");
 
     loadingMessage.classList.remove("hidden");
     loadingMessage.textContent = "動画を準備しています...";
 
-    // ダウンロード済みの動画を設定
-    videoPlayer.src = videoURLs[index];
+    if (!selectedVideoURLs[index]) {
+
+        loadingMessage.textContent = "動画を読み込めません。";
+
+        return;
+
+    }
+
+    // ダウンロード済みの動画URLを設定
+    videoPlayer.src = selectedVideoURLs[index];
+
     videoPlayer.load();
 
     // 2本目以降は自動再生を試みる
@@ -709,8 +921,11 @@ function setVideo(index, autoPlay = false) {
 
             loadingMessage.textContent =
                 "再生ボタンを押して動画を開始してください。";
+
         });
+
     }
+
 }
 
 
@@ -720,7 +935,6 @@ function setVideo(index, autoPlay = false) {
 
 nextBtn.addEventListener("click", async function() {
 
-    // 再生開始前・読み込み中・連打中は処理しない
     if (!hasStartedPlaying || !isVideoReady || isMoving) {
         return;
     }
@@ -729,14 +943,40 @@ nextBtn.addEventListener("click", async function() {
 
     disableNextButton();
 
-    // 現在の動画の再生時間を取得
+    // 現在の動画の再生時間
     const timeSec = videoPlayer.currentTime;
 
-    // データを送信
-    sendData(currentIndex + 1, timeSec);
+    // 視聴順
+    const order = currentIndex + 1;
+
+    // 実際に視聴した動画番号
+    const videoNo = selectedVideoList[currentIndex];
+
+    try {
+
+        await sendData(
+            order,
+            videoNo,
+            timeSec
+        );
+
+    } catch (error) {
+
+        console.error("データ送信エラー:", error);
+
+        alert(
+            "データの送信に失敗しました。通信環境を確認して、もう一度お試しください。"
+        );
+
+        isMoving = false;
+        enableNextButton();
+
+        return;
+
+    }
 
     // 次の動画がある場合
-    if (currentIndex < videoList.length - 1) {
+    if (currentIndex < selectedVideoList.length - 1) {
 
         videoPlayer.pause();
 
@@ -757,8 +997,14 @@ nextBtn.addEventListener("click", async function() {
 
         // 実験完了後、次の参加者用に番号をリセット
         sessionStorage.removeItem("participantId");
+        sessionStorage.removeItem("patternNo");
+
         participantId = null;
+        patternNo = null;
+        selectedVideoList = [];
+
     }
+
 });
 
 
@@ -766,24 +1012,42 @@ nextBtn.addEventListener("click", async function() {
 // データ送信関数
 // ----------------------------------
 
-function sendData(videoNo, timeSec) {
+function sendData(order, videoNo, timeSec) {
 
-    fetch(GAS_URL, {
+    return fetch(GAS_URL, {
+
         method: "POST",
+
         mode: "no-cors",
+
         headers: {
             "Content-Type": "text/plain"
         },
+
         body: JSON.stringify({
+
             participantId: participantId,
+
+            order: order,
+
             videoNo: videoNo,
-            timeSec: timeSec
+
+            timeSec: timeSec,
+
+            patternNo: patternNo
+
         })
-    })
-    .catch(function(error) {
-        console.error("データ送信エラー:", error);
+
     });
+
 }
+
+
+// ----------------------------------
+// ページを開いたら動画の準備を開始
+// ----------------------------------
+
+prepareExperiment();
 
 </script>
 
